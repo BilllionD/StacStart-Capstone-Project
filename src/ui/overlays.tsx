@@ -170,6 +170,11 @@ const TOAST_COLOR = { success: 'text-success', error: 'text-danger', info: 'text
 export function Toaster() {
   const { toasts, dismissToast } = useStore();
   return createPortal(
+    <>
+    {toasts.length > 0 && (
+      // Blurred scrim so the notification stands out; clicking it dismisses all toasts.
+      <div aria-hidden onClick={() => toasts.forEach((t) => dismissToast(t.id))} className="fixed inset-0 z-[59] animate-fade-in bg-ink/20 backdrop-blur-sm" />
+    )}
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:items-end">
       {toasts.map((t) => {
         const Icon = TOAST_ICON[t.kind];
@@ -193,7 +198,8 @@ export function Toaster() {
           </div>
         );
       })}
-    </div>,
+    </div>
+    </>,
     document.body,
   );
 }
