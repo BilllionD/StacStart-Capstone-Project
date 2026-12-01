@@ -60,6 +60,8 @@ export function DashboardPage() {
   const inv = useMemo(() => inventoryTotals(db), [db]);
   const os = useMemo(() => orderStats(db, r), [db, r]);
   const canSeeAll = actions.allowed('activity.viewAll');
+  // Sales value is report data: only shown to people who can view Reports.
+  const canSeeSales = actions.allowed('reports.view');
   const feed = useMemo(() => activityFeed(db).filter((a) => inRange(a.at, r) && (canSeeAll || a.userId === user.id)).slice(0, 8), [db, r, canSeeAll, user.id]);
   const attention = [...inv.out, ...inv.low].slice(0, 5);
   const periodLabel = range.preset === 'custom' ? 'selected period' : RANGE_LABELS[range.preset].toLowerCase();
@@ -136,16 +138,26 @@ export function DashboardPage() {
             <Card className="lg:col-span-1">
               <CardHeader title="Orders" description={`Created in the ${periodLabel}`} action={<Link to="/orders" className="text-[13px] font-medium text-primary hover:underline">View all</Link>} />
               <div className="p-4 sm:p-5">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[13px] text-muted">Fulfilled order value</span>
-                  <CircleDollarSign className="h-4 w-4 text-muted" aria-hidden />
-                </div>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-ink" title={money(os.fulfilledValue)}>
-                  {moneyCompact(os.fulfilledValue)}
-                </p>
-                <p className="text-xs text-muted">
-                  {os.fulfilledInPeriod.length} order{os.fulfilledInPeriod.length === 1 ? '' : 's'} fulfilled in the {periodLabel}. Order value, not profit or cash collected.
-                </p>
+                {canSeeSales ? (
+                  <>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-[13px] text-muted">Fulfilled order value</span>
+                      <CircleDollarSign className="h-4 w-4 text-muted" aria-hidden />
+                    </div>
+                    <p className="mt-1 text-2xl font-semibold tabular-nums text-ink" title={money(os.fulfilledValue)}>
+                      {moneyCompact(os.fulfilledValue)}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {os.fulfilledInPeriod.length} order{os.fulfilledInPeriod.length === 1 ? '' : 's'} fulfilled in the {periodLabel}. Order value, not profit or cash collected.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[13px] text-muted">Orders fulfilled</span>
+                    <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{qty(os.fulfilledInPeriod.length)}</p>
+                    <p className="text-xs text-muted">Fulfilled in the {periodLabel}.</p>
+                  </>
+                )}
 
                 {os.createdInPeriod > 0 ? (
                   <>
