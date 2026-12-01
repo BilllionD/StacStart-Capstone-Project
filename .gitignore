@@ -1,0 +1,8 @@
+node_modules
+dist
+*.tsbuildinfo
+.vite
+.vercel
+.env*
+# Local editor/agent config
+.claude/
