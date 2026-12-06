@@ -24,6 +24,7 @@ import { ActionsProvider } from '@/features/actions/ActionsProvider';
 import { DemoPanel } from '@/features/demo/DemoPanel';
 import { Avatar, Badge, IconButton } from '@/ui/primitives';
 import { cx } from '@/ui/cx';
+import { Logo, LogoMark } from '@/ui/Logo';
 
 interface NavItem {
   to: string;
@@ -75,14 +76,14 @@ function ShellInner() {
       </a>
 
       {/* ---------- Desktop sidebar ---------- */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-white lg:flex" aria-label="Main navigation">
-        <div className="flex items-center gap-3 px-4 pb-4 pt-5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">{db.business.name.charAt(0).toUpperCase()}</span>
-          <div className="min-w-0">
-            <p className="line-clamp-2 text-sm font-semibold leading-tight text-ink" title={db.business.name}>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-brand lg:flex" aria-label="Main navigation">
+        <div className="px-4 pb-4 pt-5">
+          <Logo tone="light" />
+          <div className="mt-4 min-w-0 rounded-ctl bg-brand-800 px-3 py-2">
+            <p className="line-clamp-2 text-[13px] font-semibold leading-tight text-white" title={db.business.name}>
               {db.business.name}
             </p>
-            <p className="text-xs text-muted">{db.isDemo ? 'Demo workspace' : db.business.location || 'Prime Inventory'}</p>
+            <p className="text-xs text-brand-fg">{db.isDemo ? 'Demo workspace' : db.business.location || 'ShelfFlow'}</p>
           </div>
         </div>
         <nav className="flex-1 space-y-0.5 px-3">
@@ -93,15 +94,15 @@ function ShellInner() {
               end={n.to === '/'}
               className={({ isActive }) =>
                 cx(
-                  'flex h-10 items-center gap-3 rounded-ctl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring',
-                  isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:bg-canvas hover:text-ink',
+                  'flex h-10 items-center gap-3 rounded-ctl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight',
+                  isActive ? 'relative bg-brand-800 text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-highlight' : 'text-brand-fg hover:bg-white/5 hover:text-white',
                 )
               }
             >
               <n.icon className="h-[18px] w-[18px]" aria-hidden />
               <span className="flex-1">{n.label}</span>
               {n.to === '/inventory' && attention > 0 && (
-                <span className="rounded-full bg-warning-soft px-1.5 text-[11px] font-semibold text-warning-text" aria-label={`${attention} products need attention`}>
+                <span className="rounded-full bg-highlight px-1.5 text-[11px] font-semibold text-ink" aria-label={`${attention} products need attention`}>
                   {attention}
                 </span>
               )}
@@ -109,16 +110,16 @@ function ShellInner() {
           ))}
         </nav>
 
-        <div className="space-y-3 border-t border-line p-3">
+        <div className="space-y-3 border-t border-white/10 p-3">
           <button
             type="button"
             onClick={() => setDemoOpen(true)}
-            className="flex w-full items-center gap-2 rounded-ctl border border-dashed border-primary/40 px-3 py-2 text-left text-[13px] font-medium text-primary hover:bg-primary-soft"
+            className="flex w-full items-center gap-2 rounded-ctl border border-dashed border-white/30 px-3 py-2 text-left text-[13px] font-medium text-white hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight"
           >
             <FlaskConical className="h-4 w-4" aria-hidden /> Demo scenarios
           </button>
-          <div className="rounded-ctl bg-canvas p-2.5">
-            <label htmlFor="view-as" className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-muted">
+          <div className="rounded-ctl bg-brand-800 p-2.5">
+            <label htmlFor="view-as" className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-brand-fg">
               Demo: view as
             </label>
             <div className="relative mt-1">
@@ -126,7 +127,7 @@ function ShellInner() {
                 id="view-as"
                 value={user.id}
                 onChange={(e) => switchUser(e.target.value)}
-                className="h-9 w-full appearance-none rounded-md border border-line bg-white pl-2.5 pr-8 text-[13px] font-medium text-ink focus:outline-none focus:ring-2 focus:ring-primary-ring"
+                className="h-9 w-full appearance-none rounded-md border border-line bg-white pl-2.5 pr-8 text-[13px] font-medium text-ink focus:outline-none focus:ring-2 focus:ring-highlight"
               >
                 {activeUsers.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -140,12 +141,12 @@ function ShellInner() {
           <div className="flex items-center gap-2.5 px-1">
             <Avatar name={user.name} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-ink">{user.name}</p>
-              <p className="text-xs text-muted">{user.role === 'owner' ? 'Owner' : 'Staff'}</p>
+              <p className="truncate text-[13px] font-medium text-white">{user.name}</p>
+              <p className="text-xs text-brand-fg">{user.role === 'owner' ? 'Owner' : 'Staff'}</p>
             </div>
-            <IconButton label="Sign out" onClick={logout} className="h-8 w-8">
-              <LogOut className="h-4 w-4" />
-            </IconButton>
+            <button type="button" onClick={logout} aria-label="Sign out" title="Sign out" className="inline-flex h-8 w-8 items-center justify-center rounded-ctl text-brand-fg hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight">
+              <LogOut className="h-4 w-4" aria-hidden />
+            </button>
           </div>
         </div>
       </aside>
@@ -154,7 +155,7 @@ function ShellInner() {
       <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur lg:ml-60">
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:h-16">
           <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">{db.business.name.charAt(0)}</span>
+            <LogoMark className="h-8 w-8" />
             <span className="truncate text-sm font-semibold text-ink">{db.business.name}</span>
           </div>
           <GlobalSearch />
@@ -191,7 +192,7 @@ function ShellInner() {
               key={n.to}
               to={n.to}
               end={n.to === '/'}
-              className={({ isActive }) => cx('relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive ? 'text-primary' : 'text-muted')}
+              className={({ isActive }) => cx('relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive ? 'text-primary-text' : 'text-muted')}
             >
               <n.icon className="h-5 w-5" aria-hidden />
               {n.label === 'Dashboard' ? 'Home' : n.label}
@@ -207,7 +208,7 @@ function ShellInner() {
 
       {moreOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="More">
-          <div className="absolute inset-0 animate-fade-in bg-[#171923]/40" onClick={() => setMoreOpen(false)} />
+          <div className="absolute inset-0 animate-fade-in bg-ink/40" onClick={() => setMoreOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 animate-slide-up rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -227,7 +228,7 @@ function ShellInner() {
                   <n.icon className="h-5 w-5 text-muted" aria-hidden /> {n.label}
                 </NavLink>
               ))}
-              <button type="button" onClick={() => { setMoreOpen(false); setDemoOpen(true); }} className="flex h-12 items-center gap-3 px-4 text-left text-sm font-medium text-primary">
+              <button type="button" onClick={() => { setMoreOpen(false); setDemoOpen(true); }} className="flex h-12 items-center gap-3 px-4 text-left text-sm font-medium text-primary-text">
                 <FlaskConical className="h-5 w-5" aria-hidden /> Demo scenarios
               </button>
             </div>

@@ -148,7 +148,7 @@ function BusinessStep({ onNext }: { onNext: () => void }) {
           <Field label="Location" error={errors.location}>
             {(id, d) => <Input id={id} aria-describedby={d} value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} invalid={!!errors.location} placeholder="e.g. Ikeja, Lagos" />}
           </Field>
-          <Field label="Currency" hint="Prime Inventory works in one currency per business." className="sm:col-span-2">
+          <Field label="Currency" hint="ShelfFlow works in one currency per business." className="sm:col-span-2">
             {(id, d) => <Input id={id} aria-describedby={d} value="Nigerian Naira (₦ NGN)" disabled />}
           </Field>
           <div className="sm:col-span-2">

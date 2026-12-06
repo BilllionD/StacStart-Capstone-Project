@@ -14,8 +14,8 @@ import { Page } from '@/ui/page';
 import { cx } from '@/ui/cx';
 
 const EVENT: Record<OrderEventType, { label: string; icon: typeof FilePen; cls: string }> = {
-  created: { label: 'Created as draft', icon: FilePen, cls: 'bg-[#F1F3F6] text-muted' },
-  edited: { label: 'Draft edited', icon: Pencil, cls: 'bg-[#F1F3F6] text-muted' },
+  created: { label: 'Created as draft', icon: FilePen, cls: 'bg-fill text-muted' },
+  edited: { label: 'Draft edited', icon: Pencil, cls: 'bg-fill text-muted' },
   confirmed: { label: 'Confirmed: stock reserved', icon: ClipboardCheck, cls: 'bg-info-soft text-info-text' },
   fulfilled: { label: 'Fulfilled: stock deducted, reservation released', icon: PackageCheck, cls: 'bg-success-soft text-success-text' },
   cancelled: { label: 'Cancelled', icon: Ban, cls: 'bg-danger-soft text-danger-text' },
@@ -36,7 +36,7 @@ export function OrderDetailPage() {
   if (!o)
     return (
       <Page>
-        <EmptyState title="Order not found" action={<Link to="/orders" className="text-sm font-medium text-primary">Back to orders</Link>} />
+        <EmptyState title="Order not found" action={<Link to="/orders" className="text-sm font-medium text-primary-text">Back to orders</Link>} />
       </Page>
     );
 
@@ -127,7 +127,7 @@ export function OrderDetailPage() {
                   return (
                     <tr key={l.productId}>
                       <td className="py-3 pl-5 pr-3">
-                        <Link to={`/products/${l.productId}`} className="font-medium text-ink hover:text-primary">
+                        <Link to={`/products/${l.productId}`} className="font-medium text-ink hover:text-primary-text">
                           {l.productName}
                         </Link>
                         <p className="text-xs text-muted">{l.sku}</p>
@@ -247,7 +247,7 @@ function StockImpact({ orderId }: { orderId: string }) {
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" aria-hidden />
         <p className="text-ink/80">
           <span className="font-semibold text-success-text">Fulfilled.</span> {qty(units)} units were deducted from on-hand stock once, and the reservation was released.{' '}
-          <Link to="/inventory?tab=history" className="font-medium text-primary hover:underline">
+          <Link to="/inventory?tab=history" className="font-medium text-primary-text hover:underline">
             View stock movements
           </Link>
         </p>

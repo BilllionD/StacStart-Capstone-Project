@@ -64,7 +64,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 animate-fade-in bg-[#171923]/40" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 animate-fade-in bg-ink/40" onClick={onClose} aria-hidden />
       <div
         ref={panel}
         role="dialog"
@@ -102,7 +102,7 @@ export function Drawer({ open, onClose, title, description, children, footer }: 
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 animate-fade-in bg-[#171923]/40" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 animate-fade-in bg-ink/40" onClick={onClose} aria-hidden />
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative flex h-full w-full animate-slide-left flex-col bg-white shadow-pop sm:max-w-lg">
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
@@ -165,7 +165,7 @@ export function ConfirmDialog({
 }
 
 const TOAST_ICON = { success: CheckCircle2, error: AlertCircle, info: Info, warning: AlertTriangle };
-const TOAST_COLOR = { success: 'text-success', error: 'text-danger', info: 'text-primary', warning: 'text-warning' };
+const TOAST_COLOR = { success: 'text-success', error: 'text-danger', info: 'text-primary-text', warning: 'text-warning-icon' };
 
 export function Toaster() {
   const { toasts, dismissToast } = useStore();

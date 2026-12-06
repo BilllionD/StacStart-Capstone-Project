@@ -118,7 +118,7 @@ function Levels({ initial }: { initial: LevelFilter }) {
                       <Link to={`/products/${p.id}`} className="flex items-center gap-3">
                         <ProductThumb name={p.name} />
                         <span>
-                          <span className="block font-medium text-ink hover:text-primary">{p.name}</span>
+                          <span className="block font-medium text-ink hover:text-primary-text">{p.name}</span>
                           <span className="text-xs text-muted">{p.sku}</span>
                         </span>
                       </Link>
@@ -163,7 +163,7 @@ function Levels({ initial }: { initial: LevelFilter }) {
                     <span className="block text-sm font-semibold text-ink">{p.reserved}</span>reserved
                   </span>
                   <span>
-                    <span className="block text-sm font-semibold text-primary">{p.available}</span>available
+                    <span className="block text-sm font-semibold text-primary-text">{p.available}</span>available
                   </span>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
@@ -249,7 +249,7 @@ function HistoryTable() {
                     <tr key={m.id}>
                       <td className="whitespace-nowrap py-2.5 pl-5 pr-3 text-muted">{dateTime(m.at)}</td>
                       <td className="px-3">
-                        <Link to={`/products/${m.productId}`} className="font-medium text-ink hover:text-primary">
+                        <Link to={`/products/${m.productId}`} className="font-medium text-ink hover:text-primary-text">
                           {p?.name ?? 'Unknown'}
                         </Link>
                         {p?.archived && <span className="ml-1.5 text-xs text-muted">(archived)</span>}
@@ -262,7 +262,7 @@ function HistoryTable() {
                       <td className="px-3 text-right font-medium tabular-nums text-ink">{qty(m.newBalance)}</td>
                       <td className="max-w-[220px] px-3 text-muted">
                         {m.orderId ? (
-                          <Link to={`/orders/${m.orderId}`} className="font-medium text-primary hover:underline">
+                          <Link to={`/orders/${m.orderId}`} className="font-medium text-primary-text hover:underline">
                             {m.reference}
                           </Link>
                         ) : (

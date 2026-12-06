@@ -225,7 +225,7 @@ export function AdjustStockModal({ open, onClose, initialProductId }: { open: bo
                 key={d}
                 className={cx(
                   'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-ctl border text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring',
-                  direction === d ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted hover:bg-canvas',
+                  direction === d ? 'border-primary bg-primary-soft text-primary-text' : 'border-line text-muted hover:bg-canvas',
                 )}
               >
                 <input type="radio" name="direction" value={d} checked={direction === d} onChange={() => { setDirection(d); setReasonType(''); }} className="sr-only" />

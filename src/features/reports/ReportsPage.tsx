@@ -26,7 +26,7 @@ export function ReportsPage() {
 
       <details className="mb-5 rounded-card border border-line bg-white p-4 text-[13px] open:pb-4">
         <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-ink">
-          <Info className="h-4 w-4 text-primary" aria-hidden /> How these figures are defined
+          <Info className="h-4 w-4 text-primary-text" aria-hidden /> How these figures are defined
         </summary>
         <dl className="mt-3 grid gap-x-6 gap-y-2 text-muted sm:grid-cols-2">
           <Def t="Orders created">Orders whose creation date falls in the period, grouped by their current status.</Def>
@@ -253,7 +253,7 @@ function InventoryReport({ range, label }: { range: { start: number; end: number
               {rows.map((p) => (
                 <tr key={p.id}>
                   <td className="py-2.5 pl-5 pr-3">
-                    <Link to={`/products/${p.id}`} className="font-medium text-ink hover:text-primary">
+                    <Link to={`/products/${p.id}`} className="font-medium text-ink hover:text-primary-text">
                       {p.name}
                     </Link>{' '}
                     <span className="text-xs text-muted">{p.sku}</span>
@@ -273,7 +273,7 @@ function InventoryReport({ range, label }: { range: { start: number; end: number
       </Card>
 
       <Card>
-        <CardHeader title="Stock movement summary" description={`Units moved in the ${label}`} action={<Link to="/inventory?tab=history" className="text-[13px] font-medium text-primary hover:underline">Full history</Link>} />
+        <CardHeader title="Stock movement summary" description={`Units moved in the ${label}`} action={<Link to="/inventory?tab=history" className="text-[13px] font-medium text-primary-text hover:underline">Full history</Link>} />
         {movement.size === 0 ? (
           <EmptyState title={`No stock movements in the ${label}`} description="Choose a longer date range." />
         ) : (

@@ -91,7 +91,7 @@ export function OrdersPage() {
                   {paged.rows.map((o) => (
                     <tr key={o.id} className="cursor-pointer hover:bg-canvas/60" onClick={() => navigate(`/orders/${o.id}`)}>
                       <td className="py-3 pl-5 pr-3">
-                        <Link to={`/orders/${o.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink hover:text-primary hover:underline">
+                        <Link to={`/orders/${o.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink hover:text-primary-text hover:underline">
                           {o.ref}
                         </Link>
                       </td>

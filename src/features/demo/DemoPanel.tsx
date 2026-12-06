@@ -217,7 +217,7 @@ export function DemoPanel({ open, onClose }: { open: boolean; onClose: () => voi
                   ))}
                 </ul>
                 {e.link && (
-                  <Link to={e.link.to} onClick={onClose} className="mt-1.5 inline-block text-[13px] font-medium text-primary hover:underline">
+                  <Link to={e.link.to} onClick={onClose} className="mt-1.5 inline-block text-[13px] font-medium text-primary-text hover:underline">
                     {e.link.label} →
                   </Link>
                 )}

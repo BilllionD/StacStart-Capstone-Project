@@ -126,7 +126,7 @@ export function ProductsPage() {
                         <div className="flex items-center gap-3">
                           <ProductThumb name={p.name} archived={p.archived} />
                           <div className="min-w-0">
-                            <Link to={`/products/${p.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink hover:text-primary hover:underline">
+                            <Link to={`/products/${p.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink hover:text-primary-text hover:underline">
                               {p.name}
                             </Link>
                             <p className="text-xs text-muted">{p.sku}</p>

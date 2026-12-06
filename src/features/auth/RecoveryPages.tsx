@@ -55,7 +55,7 @@ export function ForgotPasswordPage() {
         </>
       ) : (
         <div>
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary-text">
             <MailCheck className="h-6 w-6" aria-hidden />
           </span>
           <h1 className="mt-4 text-h1 text-ink">Check your messages</h1>

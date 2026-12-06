@@ -36,7 +36,7 @@ export function SettingsPage() {
               type="button"
               onClick={() => setActive(s.id)}
               aria-current={active === s.id ? 'page' : undefined}
-              className={cx('shrink-0 rounded-ctl px-3 py-2 text-left text-sm font-medium', active === s.id ? 'bg-primary-soft text-primary' : 'text-muted hover:bg-white hover:text-ink')}
+              className={cx('shrink-0 rounded-ctl px-3 py-2 text-left text-sm font-medium', active === s.id ? 'bg-primary-soft text-primary-text' : 'text-muted hover:bg-white hover:text-ink')}
             >
               {s.label}
             </button>

@@ -28,7 +28,7 @@ export function ProductDetailPage() {
   if (!p)
     return (
       <Page>
-        <EmptyState title="Product not found" description="It may have been removed, or the link is wrong." action={<Link to="/products" className="text-sm font-medium text-primary">Back to products</Link>} />
+        <EmptyState title="Product not found" description="It may have been removed, or the link is wrong." action={<Link to="/products" className="text-sm font-medium text-primary-text">Back to products</Link>} />
       </Page>
     );
 
@@ -164,7 +164,7 @@ export function ProductDetailPage() {
                         </td>
                         <td className="px-3 text-muted">
                           {m.orderId ? (
-                            <Link to={`/orders/${m.orderId}`} className="font-medium text-primary hover:underline">
+                            <Link to={`/orders/${m.orderId}`} className="font-medium text-primary-text hover:underline">
                               {m.reference}
                             </Link>
                           ) : (

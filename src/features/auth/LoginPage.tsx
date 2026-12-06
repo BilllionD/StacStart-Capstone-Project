@@ -51,7 +51,7 @@ export function LoginPage() {
           {(id, d) => <PasswordInput id={id} aria-describedby={d} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!errors.password} />}
         </Field>
         <div className="flex justify-end">
-          <Link to="/forgot-password" className="text-[13px] font-medium text-primary hover:underline">
+          <Link to="/forgot-password" className="text-[13px] font-medium text-primary-text hover:underline">
             Forgot password?
           </Link>
         </div>
@@ -61,14 +61,14 @@ export function LoginPage() {
       </form>
 
       <p className="mt-6 text-center text-sm text-muted">
-        New to Prime Inventory?{' '}
-        <Link to="/register" className="font-medium text-primary hover:underline">
+        New to ShelfFlow?{' '}
+        <Link to="/register" className="font-medium text-primary-text hover:underline">
           Create a business account
         </Link>
       </p>
       <p className="mt-2 text-center text-[13px] text-muted">
         Invited by your employer?{' '}
-        <Link to="/accept-invite" className="font-medium text-primary hover:underline">
+        <Link to="/accept-invite" className="font-medium text-primary-text hover:underline">
           Join your team
         </Link>
       </p>

@@ -32,7 +32,7 @@ export function StockTriplet({ level, size = 'md', className }: { level: StockLe
       {items.map((i) => (
         <div key={i.label} className={cx('px-3', size === 'sm' ? 'py-2' : 'py-3')} title={i.hint}>
           <dt className="text-xs text-muted">{i.label}</dt>
-          <dd className={cx('mt-0.5 font-semibold tabular-nums', size === 'sm' ? 'text-base' : 'text-xl', i.strong ? 'text-primary' : 'text-ink')}>{qty(i.value)}</dd>
+          <dd className={cx('mt-0.5 font-semibold tabular-nums', size === 'sm' ? 'text-base' : 'text-xl', i.strong ? 'text-primary-text' : 'text-ink')}>{qty(i.value)}</dd>
         </div>
       ))}
     </dl>
@@ -70,7 +70,7 @@ export function QtyChange({ n }: { n: number }) {
 export function ProductThumb({ name, archived }: { name: string; archived?: boolean }) {
   const letters = name.split(/\s+/).slice(0, 2).map((s) => s[0]).join('').toUpperCase();
   return (
-    <span aria-hidden className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold', archived ? 'bg-[#F1F3F6] text-subtle' : 'bg-primary-soft text-primary')}>
+    <span aria-hidden className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold', archived ? 'bg-fill text-subtle' : 'bg-primary-soft text-primary-text')}>
       {letters}
     </span>
   );

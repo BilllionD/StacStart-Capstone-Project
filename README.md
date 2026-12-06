@@ -1,4 +1,4 @@
-# Prime Inventory: Small Business Inventory & Order Management (prototype)
+# ShelfFlow: Small Business Inventory & Order Management (prototype)
 
 An interactive React + TypeScript + Tailwind prototype for Nigerian small retailers. It covers products, stock and customer orders, with real business-rule enforcement. All data is local demo data stored in the browser.
 

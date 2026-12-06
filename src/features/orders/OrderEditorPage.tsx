@@ -246,7 +246,7 @@ export function OrderEditorPage() {
       </div>
 
       {/* Mobile sticky action bar */}
-      <div className="fixed inset-x-0 bottom-16 z-20 border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(23,25,35,0.06)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-16 z-20 border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(37,51,50,0.06)] lg:hidden">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="text-muted">{lines.length} products · {fmtQty(units)} units</span>
           <span className="font-semibold tabular-nums text-ink">{money(total)}</span>
@@ -267,7 +267,7 @@ export function OrderEditorPage() {
 function SectionTitle({ n, title }: { n: number; title: string }) {
   return (
     <h2 className="flex items-center gap-2.5 text-h3 text-ink">
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">{n}</span>
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-text">{n}</span>
       {title}
     </h2>
   );

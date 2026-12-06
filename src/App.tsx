@@ -52,7 +52,7 @@ function ScrollToTop() {
 function NotFound() {
   return (
     <Page>
-      <EmptyState title="Page not found" description="The page you're looking for doesn't exist." action={<Link to="/" className="text-sm font-medium text-primary">Go to dashboard</Link>} />
+      <EmptyState title="Page not found" description="The page you're looking for doesn't exist." action={<Link to="/" className="text-sm font-medium text-primary-text">Go to dashboard</Link>} />
     </Page>
   );
 }

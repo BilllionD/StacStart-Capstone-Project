@@ -1,19 +1,17 @@
 import type { ReactNode } from 'react';
 import { Boxes, CheckCircle2, ReceiptText, ShieldCheck } from 'lucide-react';
+import { Logo } from '@/ui/Logo';
 
 export function AuthLayout({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex min-h-dvh bg-canvas">
-      <aside className="relative hidden w-[44%] max-w-[560px] flex-col justify-between overflow-hidden bg-[#14204A] p-10 text-white lg:flex">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold">P</span>
-          <span className="text-[15px] font-semibold">Prime Inventory</span>
-        </div>
+      <aside className="relative hidden w-[44%] max-w-[560px] flex-col justify-between overflow-hidden bg-brand p-10 text-white lg:flex">
+        <Logo tone="light" />
         <div>
           {aside ?? (
             <>
-              <p className="text-[28px] font-semibold leading-tight tracking-tight">Know your stock. Manage your orders. Stay in control.</p>
-              <p className="mt-3 max-w-sm text-[15px] text-white/70">Replace notebooks and spreadsheets with one simple place for products, stock and customer orders.</p>
+              <p className="text-[28px] font-semibold leading-tight tracking-tight">Know what&apos;s available. Know what&apos;s promised.</p>
+              <p className="mt-3 max-w-sm text-[15px] text-brand-fg">Replace notebooks and spreadsheets with one simple place for products, stock and customer orders.</p>
               <ul className="mt-8 space-y-4 text-sm">
                 {[
                   { icon: Boxes, t: 'See on-hand, reserved and available stock at a glance' },
@@ -31,13 +29,10 @@ export function AuthLayout({ children, aside }: { children: ReactNode; aside?: R
             </>
           )}
         </div>
-        <p className="text-xs text-white/50">Demo prototype · data is stored only in this browser.</p>
+        <p className="text-xs text-brand-fg/80">Demo prototype · data is stored only in this browser.</p>
       </aside>
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-8">
-        <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">P</span>
-          <span className="text-[15px] font-semibold text-ink">Prime Inventory</span>
-        </div>
+        <Logo className="mb-8 lg:hidden" />
         <div className="w-full max-w-[420px]">{children}</div>
       </main>
     </div>

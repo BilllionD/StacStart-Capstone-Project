@@ -8,7 +8,7 @@ type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm disabled:bg-primary/50',
-  secondary: 'bg-white text-ink border border-line hover:bg-canvas hover:border-[#D5DAE3] disabled:text-subtle',
+  secondary: 'bg-white text-ink border border-line hover:bg-canvas hover:border-fill-strong disabled:text-subtle',
   ghost: 'text-muted hover:bg-canvas hover:text-ink disabled:text-subtle',
   danger: 'bg-danger text-white hover:bg-danger-hover disabled:bg-danger/50',
   'danger-ghost': 'text-danger-text hover:bg-danger-soft',
@@ -179,7 +179,7 @@ export function Switch({ checked, onChange, label, description, disabled }: { ch
         onClick={() => onChange(!checked)}
         className={cx(
           'relative mt-0.5 inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring disabled:opacity-50',
-          checked ? 'bg-primary' : 'bg-[#CDD3DD]',
+          checked ? 'bg-primary' : 'bg-fill-strong',
         )}
       >
         <span className={cx('inline-block h-5 w-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-[18px]' : 'translate-x-0.5')} />
@@ -191,7 +191,7 @@ export function Switch({ checked, onChange, label, description, disabled }: { ch
 // ---------------- Display ----------------
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 const TONES: Record<Tone, string> = {
-  neutral: 'bg-[#F1F3F6] text-muted',
+  neutral: 'bg-fill text-muted',
   info: 'bg-info-soft text-info-text',
   success: 'bg-success-soft text-success-text',
   warning: 'bg-warning-soft text-warning-text',
@@ -245,11 +245,11 @@ export function Alert({ tone = 'info', title, children, className, action }: { t
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cx('h-5 w-5 animate-spin text-primary', className)} aria-label="Loading" />;
+  return <Loader2 className={cx('h-5 w-5 animate-spin text-primary-text', className)} aria-label="Loading" />;
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cx('animate-pulse rounded-md bg-[#EDF0F4]', className)} aria-hidden />;
+  return <div className={cx('animate-pulse rounded-md bg-fill', className)} aria-hidden />;
 }
 
 export function TableSkeleton({ rows = 6 }: { rows?: number }) {
@@ -286,7 +286,7 @@ export function Avatar({ name, size = 'md', tone = 'dark' }: { name: string; siz
       className={cx(
         'inline-flex shrink-0 items-center justify-center rounded-full font-semibold',
         size === 'sm' ? 'h-8 w-8 text-[11px]' : 'h-9 w-9 text-xs',
-        tone === 'dark' ? 'bg-[#1F2A44] text-white' : 'bg-primary-soft text-primary',
+        tone === 'dark' ? 'bg-brand-800 text-white' : 'bg-primary-soft text-primary-text',
       )}
     >
       {initials}
@@ -308,12 +308,12 @@ export function Tabs<T extends string>({ value, onChange, items, className, labe
             onClick={() => onChange(it.value)}
             className={cx(
               '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring',
-              active ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink',
+              active ? 'border-primary text-primary-text' : 'border-transparent text-muted hover:text-ink',
             )}
           >
             {it.label}
             {it.count !== undefined && (
-              <span className={cx('rounded-full px-1.5 text-[11px] font-semibold', active ? 'bg-primary-soft text-primary' : 'bg-[#F1F3F6] text-muted')}>{it.count}</span>
+              <span className={cx('rounded-full px-1.5 text-[11px] font-semibold', active ? 'bg-primary-soft text-primary-text' : 'bg-fill text-muted')}>{it.count}</span>
             )}
           </button>
         );

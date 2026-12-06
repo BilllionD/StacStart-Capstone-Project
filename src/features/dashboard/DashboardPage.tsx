@@ -29,12 +29,12 @@ import { Page, useFakeLoad } from '@/ui/page';
 import { cx } from '@/ui/cx';
 
 const ACTIVITY_ICON: Record<ActivityKind, { icon: typeof Package; cls: string }> = {
-  opening: { icon: Package, cls: 'bg-[#F1F3F6] text-muted' },
+  opening: { icon: Package, cls: 'bg-fill text-muted' },
   receipt: { icon: ArrowDownToLine, cls: 'bg-success-soft text-success-text' },
   adjustment: { icon: SlidersHorizontal, cls: 'bg-warning-soft text-warning-text' },
   fulfilment: { icon: Truck, cls: 'bg-success-soft text-success-text' },
-  'order.created': { icon: FilePen, cls: 'bg-[#F1F3F6] text-muted' },
-  'order.edited': { icon: FilePen, cls: 'bg-[#F1F3F6] text-muted' },
+  'order.created': { icon: FilePen, cls: 'bg-fill text-muted' },
+  'order.edited': { icon: FilePen, cls: 'bg-fill text-muted' },
   'order.confirmed': { icon: ClipboardCheck, cls: 'bg-info-soft text-info-text' },
   'order.fulfilled': { icon: PackageCheck, cls: 'bg-success-soft text-success-text' },
   'order.cancelled': { icon: Ban, cls: 'bg-danger-soft text-danger-text' },
@@ -49,7 +49,7 @@ export function ActivityIcon({ kind }: { kind: ActivityKind }) {
   );
 }
 
-const STATUS_BAR: Record<OrderStatus, string> = { draft: 'bg-[#B8BFCC]', confirmed: 'bg-primary', fulfilled: 'bg-success', cancelled: 'bg-danger' };
+const STATUS_BAR: Record<OrderStatus, string> = { draft: 'bg-field', confirmed: 'bg-primary', fulfilled: 'bg-success', cancelled: 'bg-danger' };
 
 export function DashboardPage() {
   const { db, user } = useApp();
@@ -71,7 +71,7 @@ export function DashboardPage() {
     <Page>
       <div className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-text">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="text-h1 text-ink">
             {greeting()}, {user.name.split(' ')[0]}
           </h1>
@@ -136,7 +136,7 @@ export function DashboardPage() {
           <div className="mb-5 grid gap-5 lg:grid-cols-3">
             {/* Period figures */}
             <Card className="lg:col-span-1">
-              <CardHeader title="Orders" description={`Created in the ${periodLabel}`} action={<Link to="/orders" className="text-[13px] font-medium text-primary hover:underline">View all</Link>} />
+              <CardHeader title="Orders" description={`Created in the ${periodLabel}`} action={<Link to="/orders" className="text-[13px] font-medium text-primary-text hover:underline">View all</Link>} />
               <div className="p-4 sm:p-5">
                 {canSeeSales ? (
                   <>
@@ -191,7 +191,7 @@ export function DashboardPage() {
                 title="Inventory attention"
                 description="Products at or below their low-stock threshold. Bars compare available stock with 2× the threshold."
                 action={
-                  <Link to="/inventory?filter=attention" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+                  <Link to="/inventory?filter=attention" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary-text hover:underline">
                     View inventory <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 }
@@ -236,7 +236,7 @@ export function DashboardPage() {
               title="Recent activity"
               description={canSeeAll ? `Stock and order events in the ${periodLabel}` : `Your stock and order events in the ${periodLabel}`}
               action={
-                <Link to="/inventory?tab=history" className="text-[13px] font-medium text-primary hover:underline">
+                <Link to="/inventory?tab=history" className="text-[13px] font-medium text-primary-text hover:underline">
                   Stock history
                 </Link>
               }

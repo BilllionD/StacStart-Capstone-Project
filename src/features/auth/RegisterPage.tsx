@@ -196,7 +196,7 @@ export function RegisterPage() {
           </form>
           <p className="mt-6 text-center text-sm text-muted">
             Already have an account?{' '}
-            <Link to="/login" className="font-medium text-primary hover:underline">
+            <Link to="/login" className="font-medium text-primary-text hover:underline">
               Sign in
             </Link>
           </p>
@@ -269,7 +269,7 @@ export function RegisterPage() {
               {resendIn > 0 ? (
                 <span>Resend in {resendIn}s</span>
               ) : (
-                <button type="button" className="font-medium text-primary hover:underline" onClick={() => setResendIn(30)}>
+                <button type="button" className="font-medium text-primary-text hover:underline" onClick={() => setResendIn(30)}>
                   Resend code
                 </button>
               )}
