@@ -120,7 +120,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       <input
         ref={ref}
         aria-invalid={invalid || undefined}
-        className={cx(inputBase, 'h-10', invalid ? 'border-danger' : 'border-line', prefix && 'pl-8', className)}
+        className={cx(inputBase, 'h-10', invalid ? 'border-danger' : 'border-field', prefix && 'pl-8', className)}
         {...rest}
       />
     );
@@ -135,7 +135,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 );
 
 export function Textarea({ invalid, className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
-  return <textarea aria-invalid={invalid || undefined} className={cx(inputBase, 'min-h-[84px] py-2', invalid ? 'border-danger' : 'border-line', className)} {...rest} />;
+  return <textarea aria-invalid={invalid || undefined} className={cx(inputBase, 'min-h-[84px] py-2', invalid ? 'border-danger' : 'border-field', className)} {...rest} />;
 }
 
 export function Select({ invalid, className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
@@ -143,7 +143,7 @@ export function Select({ invalid, className, children, ...rest }: SelectHTMLAttr
     <div className={cx('relative', className)}>
       <select
         aria-invalid={invalid || undefined}
-        className={cx(inputBase, 'h-10 appearance-none pr-9', invalid ? 'border-danger' : 'border-line')}
+        className={cx(inputBase, 'h-10 appearance-none pr-9', invalid ? 'border-danger' : 'border-field')}
         {...rest}
       >
         {children}
@@ -157,7 +157,7 @@ export function SearchInput({ className, ...rest }: InputHTMLAttributes<HTMLInpu
   return (
     <div className={cx('relative', className)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-      <input type="search" className={cx(inputBase, 'h-10 border-line pl-9')} {...rest} />
+      <input type="search" className={cx(inputBase, 'h-10 border-field pl-9')} {...rest} />
     </div>
   );
 }

@@ -5,17 +5,24 @@ export default {
     extend: {
       fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'] },
       colors: {
-        primary: { DEFAULT: '#3157D5', hover: '#2446B8', soft: '#EEF2FD', ring: '#A9BBF0' },
+        // Contrast (WCAG 2.2): white on primary 6.1:1, primary on white 6.1:1. Focus ring uses
+        // full primary so the indicator reaches 3:1 against white (the old #A9BBF0 was 1.9:1).
+        primary: { DEFAULT: '#3157D5', hover: '#2446B8', soft: '#EEF2FD', ring: '#3157D5' },
         canvas: '#F7F8FA',
         surface: '#FFFFFF',
         ink: '#171923',
         // Brief's #737B8C fails AA at small sizes; this keeps the hue but reaches ~5.6:1.
         muted: '#5F6676',
-        subtle: '#8A91A0',
+        // Placeholders and tertiary text: 4.5:1 on white and on canvas (old #8A91A0 was 3.2:1).
+        subtle: '#6B7282',
+        // Decorative dividers and card edges only.
         line: '#E7EAF0',
+        // Form-field borders: 3.2:1 against white so inputs are identifiable (WCAG 1.4.11).
+        field: '#8A91A0',
         success: { DEFAULT: '#159A62', text: '#0F7A4D', soft: '#E8F6EF' },
         warning: { DEFAULT: '#D99522', text: '#8A5A0C', soft: '#FDF4E3' },
-        danger: { DEFAULT: '#DC4545', text: '#B93131', soft: '#FDECEC', hover: '#C23434' },
+        // White on danger buttons: 5.5:1 (old #DC4545 was 4.2:1).
+        danger: { DEFAULT: '#C23434', text: '#B93131', soft: '#FDECEC', hover: '#A82B2B' },
         info: { DEFAULT: '#3157D5', text: '#2446B8', soft: '#EEF2FD' },
       },
       fontSize: {
