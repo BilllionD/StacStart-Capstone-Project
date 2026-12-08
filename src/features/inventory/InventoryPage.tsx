@@ -5,12 +5,13 @@ import { inRange, inventoryTotals, productRows, resolveRange, userName, type Dat
 import { dateTime, qty } from '@/domain/format';
 import type { MovementType } from '@/domain/types';
 import { useApp } from '@/state/store';
+import { ExceptionAlerts } from './ExceptionAlerts';
 import { useActions } from '@/features/actions/ActionsProvider';
 import { Button, Card, EmptyState, Pagination, SearchInput, Select, Stat, TableSkeleton, Tabs, usePaged } from '@/ui/primitives';
 import { DateRangeFilter, MOVEMENT_LABEL, ProductThumb, QtyChange, StockBadge } from '@/ui/domain';
 import { Page, PageHeader, useFakeLoad } from '@/ui/page';
 
-type LevelFilter = 'all' | 'attention' | 'low' | 'out';
+type LevelFilter = 'all' | 'attention' | 'exception' | 'low' | 'out';
 
 export function InventoryPage() {
   const { db } = useApp();
@@ -36,11 +37,13 @@ export function InventoryPage() {
         }
       />
 
+      <ExceptionAlerts className="mb-5" />
+
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <Stat label="On hand" value={qty(t.onHand)} sub="Units in store" icon={<Boxes className="h-4 w-4" />} tone="neutral" />
         <Stat label="Reserved" value={qty(t.reserved)} sub="For confirmed orders" icon={<Lock className="h-4 w-4" />} />
         <Stat label="Available" value={qty(t.available)} sub="Free to sell" icon={<CheckCircle2 className="h-4 w-4" />} tone="success" />
-        <Stat label="Low stock" value={t.low.length} sub="At or below threshold" icon={<AlertTriangle className="h-4 w-4" />} tone="warning" />
+        <Stat label="Low stock (available)" value={t.low.length} sub="Available at or below threshold" icon={<AlertTriangle className="h-4 w-4" />} tone="warning" />
         <Stat label="Out of stock" value={t.out.length} sub="Nothing available" icon={<PackageX className="h-4 w-4" />} tone="danger" />
       </div>
 
@@ -71,7 +74,7 @@ function Levels({ initial }: { initial: LevelFilter }) {
   const [page, setPage] = useState(1);
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const order = { out: 0, low: 1, ok: 2 };
+    const order = { exception: 0, out: 1, low: 2, ok: 3 };
     return productRows(db)
       .filter((p) => (filter === 'all' ? true : filter === 'attention' ? p.status !== 'ok' : p.status === filter))
       .filter((p) => !s || p.name.toLowerCase().includes(s) || p.sku.toLowerCase().includes(s))
@@ -86,7 +89,8 @@ function Levels({ initial }: { initial: LevelFilter }) {
         <Select aria-label="Filter stock levels" value={filter} onChange={(e) => { setFilter(e.target.value as LevelFilter); setPage(1); }} className="sm:w-52">
           <option value="all">All products</option>
           <option value="attention">Needs attention</option>
-          <option value="low">Low stock only</option>
+          <option value="exception">Inventory exceptions</option>
+          <option value="low">Low stock (available) only</option>
           <option value="out">Out of stock only</option>
         </Select>
       </div>

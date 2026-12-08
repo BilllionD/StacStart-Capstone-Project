@@ -25,15 +25,16 @@ export const BUSINESS_CATEGORIES = [
   'Other retail',
 ];
 
+/** Adjustment reasons from PRD §6.3: damaged, lost, miscount, found or other. */
 export const ADJUSTMENT_REASONS = {
-  increase: ['Stock count correction', 'Customer return (unused)', 'Found stock', 'Other'],
-  decrease: ['Damaged', 'Lost or stolen', 'Stock count correction', 'Expired / unusable', 'Personal use', 'Other'],
+  increase: ['Found', 'Miscount', 'Other'],
+  decrease: ['Damaged', 'Lost', 'Miscount', 'Other'],
 };
 
 export function emptyDb(business: Business, owner: User, isDemo = false): DB {
   return {
-    schema: 1,
-    business,
+    schema: 2,
+    business: { timeZone: 'Africa/Lagos', ...business },
     users: [owner],
     products: [],
     movements: [],
@@ -44,6 +45,7 @@ export function emptyDb(business: Business, owner: User, isDemo = false): DB {
       notifications: { lowStock: true, outOfStock: true, orderConfirmed: false, dailySummary: true },
     },
     processed: {},
+    audit: [],
     seq: { order: 1000, id: 0 },
     onboarded: isDemo,
     isDemo,
@@ -114,7 +116,7 @@ export function buildDemoDb(now = new Date()): DB {
       const at = daysAgo(step === 'fulfil' && d > 1 ? d - 1 : d, h++);
       if (step === 'confirm') run({ type: 'order.confirm', id }, at, by);
       if (step === 'fulfil') run({ type: 'order.fulfil', id }, at, by);
-      if (step === 'cancel') run({ type: 'order.cancel', id, reason: note }, at, DEMO_OWNER_ID);
+      if (step === 'cancel') run({ type: 'order.cancel', id, reason: note ?? 'Cancelled' }, at, DEMO_OWNER_ID);
     }
   };
 
@@ -128,11 +130,13 @@ export function buildDemoDb(now = new Date()): DB {
   // Bulk deal at an agreed discount — later price changes must not rewrite this.
   order(21, 'Customer E', [['SCR', 20, 2200], ['CAB', 15, 4000]], ['confirm', 'fulfil']);
   order(14, 'Customer F', [['PWB', 6], ['EAR', 4]], ['confirm', 'fulfil']);
-  run({ type: 'stock.adjust', productId: P.STD, direction: 'increase', qty: 1, reasonType: 'Stock count correction', reason: 'Monthly count found 1 extra' }, daysAgo(10, 17));
+  run({ type: 'stock.adjust', productId: P.STD, direction: 'increase', qty: 1, reasonType: 'Miscount', reason: 'Monthly count found 1 extra' }, daysAgo(10, 17));
   order(9, 'Customer G', [['CHG', 8]], ['confirm', 'fulfil'], DEMO_STAFF2_ID);
   run({ type: 'stock.adjust', productId: P.SCR, direction: 'decrease', qty: 2, reasonType: 'Damaged', reason: 'Cracked during display' }, daysAgo(6, 15), DEMO_OWNER_ID);
   order(5, 'Customer A', [['MOU', 2], ['SCR', 4]], ['confirm', 'fulfil']);
   order(3, 'Customer B', [['EAR', 2], ['CHG', 3]], ['confirm']);
+  // Drafted before the screen protector price rise, so confirming it asks for price acknowledgement.
+  order(6, 'Customer I', [['SCR', 3]], []);
   order(2, 'Customer H', [['KEY', 1], ['STD', 2]], []);
   order(1, 'Customer C', [['PWB', 1]], ['cancel'], DEMO_STAFF_ID, 'Out of stock — customer will return next week');
 

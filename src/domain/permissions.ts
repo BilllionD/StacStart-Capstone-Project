@@ -20,6 +20,7 @@ export const PERMISSIONS: PermissionInfo[] = [
   { key: 'order.fulfil', label: 'Fulfil orders', group: 'Orders' },
   { key: 'order.cancelDraft', label: 'Cancel draft orders', group: 'Orders' },
   { key: 'order.cancelConfirmed', label: 'Cancel confirmed orders', group: 'Orders' },
+  { key: 'order.correct', label: 'Correct mistaken fulfilments', group: 'Orders', ownerOnly: true },
   { key: 'reports.view', label: 'View reports', group: 'Administration' },
   { key: 'activity.viewAll', label: 'View all team activity', group: 'Administration' },
   { key: 'team.manage', label: 'Manage team', group: 'Administration', ownerOnly: true },

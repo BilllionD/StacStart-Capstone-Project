@@ -16,6 +16,7 @@ import { useActions } from '@/features/actions/ActionsProvider';
 import { Alert, Button, Card, Field, Input } from '@/ui/primitives';
 import { Page } from '@/ui/page';
 import { cx } from '@/ui/cx';
+import { PriceChangeDialog } from './PriceChangeDialog';
 
 interface DraftLine {
   productId: string;
@@ -39,9 +40,9 @@ export function OrderEditorPage() {
   };
 
   const [customer, setCustomer] = useState(existing?.customer ?? '');
-  const [phone, setPhone] = useState(existing?.phone ?? '');
   const [lines, setLines] = useState<DraftLine[]>(initialLines);
-  const [errors, setErrors] = useState<{ customer?: string; lines?: string }>({});
+  const [errors, setErrors] = useState<{ lines?: string }>({});
+  const [priceError, setPriceError] = useState<DomainError | null>(null);
   const [serverError, setServerError] = useState<DomainError | null>(null);
   const [mode, setMode] = useState<'draft' | 'confirm' | null>(null);
   const { pending, submit, resetKey } = useSubmit();
@@ -70,7 +71,6 @@ export function OrderEditorPage() {
 
   const validate = () => {
     const e: typeof errors = {};
-    if (!customer.trim()) e.customer = 'Enter a customer name or short reference, e.g. “Customer A” or “Mama Ngozi”.';
     if (lines.length === 0) e.lines = 'Add at least one product.';
     else if (parsed.some((l) => !Number.isInteger(l.q) || l.q < 1)) e.lines = 'Each quantity must be a whole number of at least 1.';
     else if (parsed.some((l) => !Number.isInteger(l.price) || l.price < 1)) e.lines = 'Each agreed price must be above ₦0.';
@@ -82,7 +82,7 @@ export function OrderEditorPage() {
     setServerError(null);
     if (!validate()) return;
     setMode(confirm ? 'confirm' : 'draft');
-    const input = { customer, phone, lines: parsed.map<LineInput>((l) => ({ productId: l.productId, qty: l.q, unitPrice: l.price })) };
+    const input = { customer, lines: parsed.map<LineInput>((l) => ({ productId: l.productId, qty: l.q, unitPrice: l.price })) };
     void submit((key) => {
       if (!existing) {
         const r = run<string>({ type: 'order.create', input, confirm }, { key, inlineErrors: true });
@@ -106,9 +106,22 @@ export function OrderEditorPage() {
       const c = run({ type: 'order.confirm', id: existing.id }, { key: key + ':confirm', inlineErrors: true });
       if (c.ok) navigate(`/orders/${existing.id}`, { replace: true });
       else {
-        setServerError({ ...c.error, message: `Your changes were saved to the draft, but it couldn't be confirmed. ${c.error.message}` });
+        // The draft update succeeded under this key; a fresh key keeps the next attempt from replaying or conflicting.
         resetKey();
+        if (c.error.code === 'PRICE_CHANGED') setPriceError(c.error);
+        else setServerError({ ...c.error, message: `Your changes were saved to the draft, but it couldn't be confirmed. ${c.error.message}` });
       }
+    });
+  };
+
+  const acceptPrices = () => {
+    if (!existing) return;
+    void submit((key) => {
+      const c = run({ type: 'order.confirm', id: existing.id, acknowledgePrices: true }, { key, inlineErrors: true });
+      setPriceError(null);
+      resetKey();
+      if (c.ok) navigate(`/orders/${existing.id}`, { replace: true });
+      else setServerError({ ...c.error, message: `Your changes were saved to the draft, but it couldn't be confirmed. ${c.error.message}` });
     });
   };
 
@@ -124,12 +137,9 @@ export function OrderEditorPage() {
         <div className="space-y-5">
           <Card className="p-4 sm:p-5">
             <SectionTitle n={1} title="Customer" />
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <Field label="Customer name or reference" error={errors.customer}>
-                {(fid, d) => <Input id={fid} aria-describedby={d} value={customer} onChange={(e) => { setCustomer(e.target.value); setErrors((x) => ({ ...x, customer: undefined })); }} invalid={!!errors.customer} placeholder="e.g. Customer A" autoFocus={!existing} />}
-              </Field>
-              <Field label="Phone number" optional hint="Only if you need to contact them about this order.">
-                {(fid, d) => <Input id={fid} aria-describedby={d} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />}
+            <div className="mt-4 max-w-md">
+              <Field label="Customer reference" optional hint="A name or short reference that helps you find this order later. Don't enter phone numbers.">
+                {(fid, d) => <Input id={fid} aria-describedby={d} value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="e.g. Customer A" autoFocus={!existing} />}
               </Field>
             </div>
           </Card>
@@ -147,7 +157,10 @@ export function OrderEditorPage() {
                   const p = productMap.get(l.productId)!;
                   const s = stockOf(db, l.productId);
                   const short = l.q > s.available;
-                  const priceChanged = l.price !== p.price;
+                  const saved = existing?.lines.find((x) => x.productId === l.productId);
+                  // List price moved since this draft was saved, and the line still uses the old list price.
+                  const listMoved = !!saved && l.price === saved.listPrice && saved.listPrice !== p.price;
+                  const customPrice = l.price !== p.price && !listMoved;
                   return (
                     <li key={l.productId} className="p-3 sm:p-4">
                       <div className="flex items-start justify-between gap-3">
@@ -184,7 +197,12 @@ export function OrderEditorPage() {
                           <span className="flex h-10 items-center justify-end text-sm font-semibold tabular-nums text-ink">{money(Number.isFinite(l.q * l.price) ? l.q * l.price : 0)}</span>
                         </div>
                       </div>
-                      {priceChanged && <p className="mt-2 text-xs text-muted">List price is {money(p.price)}. This order keeps {money(l.price)} even if the list price changes later.</p>}
+                      {listMoved && (
+                        <p className="mt-2 text-xs font-medium text-warning-text">
+                          List price changed from {money(saved!.listPrice)} to {money(p.price)} since this draft was saved. You'll be asked to accept the new price when you confirm.
+                        </p>
+                      )}
+                      {customPrice && <p className="mt-2 text-xs text-muted">List price is {money(p.price)}. This order keeps the agreed {money(l.price)}; the price is locked when the order is confirmed.</p>}
                     </li>
                   );
                 })}
@@ -200,7 +218,7 @@ export function OrderEditorPage() {
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted">Customer</dt>
-                <dd className="max-w-[60%] truncate text-right text-ink">{customer || '—'}</dd>
+                <dd className="max-w-[60%] truncate text-right text-ink">{customer.trim() || 'No reference'}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted">Products</dt>
@@ -240,7 +258,7 @@ export function OrderEditorPage() {
                 Save as draft
               </Button>
             </div>
-            <p className="mt-3 hidden text-xs text-muted lg:block">Confirming checks every line first. If any product is short, nothing is reserved.</p>
+            <p className="mt-3 hidden text-xs text-muted lg:block">Confirming checks every line first and locks the prices. If any product is short, nothing is reserved.</p>
           </Card>
         </aside>
       </div>
@@ -260,6 +278,7 @@ export function OrderEditorPage() {
           </Button>
         </div>
       </div>
+      {existing && <PriceChangeDialog error={priceError} orderRef={existing.ref} onClose={() => setPriceError(null)} onAccept={acceptPrices} loading={pending} />}
     </Page>
   );
 }

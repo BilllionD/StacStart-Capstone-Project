@@ -103,7 +103,7 @@ export function DemoPanel({ open, onClose }: { open: boolean; onClose: () => voi
         const mid = stockOf(c.db, p.id);
         const x = run({ type: 'order.cancel', id: c.value, reason: 'Demo cancellation' }, { ...q, asUserId: ownerId });
         const after = x.ok ? stockOf(x.db, p.id) : mid;
-        const again = run({ type: 'order.cancel', id: c.value }, { ...q, asUserId: ownerId });
+        const again = run({ type: 'order.cancel', id: c.value, reason: 'Demo: second attempt' }, { ...q, asUserId: ownerId });
         push({
           title: 'Cancellation releases reservation',
           passed: x.ok && after.reserved === before.reserved && !again.ok,
@@ -146,8 +146,8 @@ export function DemoPanel({ open, onClose }: { open: boolean; onClose: () => voi
       },
     },
     {
-      title: 'Adjustment below reserved stock',
-      description: 'Try to remove units that are already reserved for a confirmed order. The adjustment is rejected.',
+      title: 'Physical count below reserved stock',
+      description: 'Record a physical count lower than the units reserved for confirmed orders. The count is recorded, an inventory exception is raised, and new reservations for that product are blocked.',
       run: () => {
         let p = productRows(latest()).find((x) => x.reserved > 0);
         let dbNow = latest();
@@ -159,9 +159,20 @@ export function DemoPanel({ open, onClose }: { open: boolean; onClose: () => voi
           p = productRows(dbNow).find((x) => x.id === target.id)!;
         }
         const s = stockOf(dbNow, p.id);
-        const tooMany = s.onHand - s.reserved + 1;
-        const r = run({ type: 'stock.adjust', productId: p.id, direction: 'decrease', qty: tooMany, reasonType: 'Damaged', reason: 'Demo: too many' }, { ...q, asUserId: ownerId });
-        push({ title: 'Adjustment violating reservations', passed: !r.ok, lines: [`${p.name}: on hand ${s.onHand}, reserved ${s.reserved}. Tried to remove ${tooMany}.`, msg(r)] });
+        const counted = Math.max(0, s.reserved - 1);
+        const r = run({ type: 'stock.count', productId: p.id, counted, note: 'Demo count' }, { ...q, asUserId: ownerId });
+        const after = r.ok ? stockOf(r.db, p.id) : s;
+        const probe = r.ok ? run<string>({ type: 'order.create', input: { customer: 'Demo customer', lines: [{ productId: p.id, qty: 1 }] }, confirm: true }, q) : null;
+        push({
+          title: 'Count below reservations raises an exception',
+          passed: r.ok && after.available < 0 && !!probe && !probe.ok,
+          lines: [
+            `${p.name}: on hand ${s.onHand}, reserved ${s.reserved}. Counted ${counted}.`,
+            msg(r),
+            `New reservation attempt: ${probe ? msg(probe) : 'not run'}`,
+          ],
+          link: { to: `/inventory?filter=exception`, label: 'See the exception' },
+        });
       },
     },
   ];

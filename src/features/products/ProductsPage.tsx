@@ -11,7 +11,7 @@ import { Page, PageHeader, useFakeLoad } from '@/ui/page';
 import { cx } from '@/ui/cx';
 
 type SortKey = 'createdAt' | 'name' | 'price' | 'onHand' | 'available';
-type StatusFilter = 'all' | 'ok' | 'low' | 'out' | 'archived';
+type StatusFilter = 'all' | 'ok' | 'low' | 'out' | 'exception' | 'archived';
 
 export function ProductsPage() {
   const { db } = useApp();
@@ -76,7 +76,8 @@ export function ProductsPage() {
             <Select aria-label="Filter by stock status" value={status} onChange={(e) => resetPage(setStatus)(e.target.value as StatusFilter)} className="md:w-40">
               <option value="all">All stock levels</option>
               <option value="ok">In stock</option>
-              <option value="low">Low stock</option>
+              <option value="exception">Inventory exception</option>
+              <option value="low">Low stock (available)</option>
               <option value="out">Out of stock</option>
               <option value="archived">Archived</option>
             </Select>

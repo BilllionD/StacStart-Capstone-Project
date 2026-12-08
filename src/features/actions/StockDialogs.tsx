@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, Minus, Plus } from 'lucide-react';
+import { ArrowRight, ClipboardList, Minus, Plus } from 'lucide-react';
 import { ADJUSTMENT_REASONS } from '@/domain/seed';
 import { productRows, stockOf } from '@/domain/selectors';
 import type { AdjustDirection } from '@/domain/engine';
@@ -8,7 +8,7 @@ import { useApp } from '@/state/store';
 import { useSubmit } from '@/state/useSubmit';
 import { Modal } from '@/ui/overlays';
 import { Alert, Button, Field, Input, Select, Textarea } from '@/ui/primitives';
-import { StockTriplet } from '@/ui/domain';
+import { QtyChange, StockTriplet } from '@/ui/domain';
 import { cx } from '@/ui/cx';
 
 function ProductSelect({ value, onChange, error, id, describedBy }: { value: string; onChange: (v: string) => void; error?: string; id: string; describedBy?: string }) {
@@ -144,10 +144,23 @@ export function ReceiveStockModal({ open, onClose, initialProductId }: { open: b
   );
 }
 
+type AdjustMode = 'count' | AdjustDirection;
+
+const MODES: { value: AdjustMode; label: string; icon: typeof Plus }[] = [
+  { value: 'count', label: 'Physical count', icon: ClipboardList },
+  { value: 'decrease', label: 'Remove units', icon: Minus },
+  { value: 'increase', label: 'Add units', icon: Plus },
+];
+
+/**
+ * Owner adjustment (PRD Feature C). "Physical count" records what is on the shelf; the difference is
+ * worked out and recorded as a Miscount adjustment. A count below reserved stock is still recorded and
+ * raises an inventory exception instead of being rejected (PRD §6.3).
+ */
 export function AdjustStockModal({ open, onClose, initialProductId }: { open: boolean; onClose: () => void; initialProductId?: string }) {
   const { db, run } = useApp();
   const [productId, setProductId] = useState('');
-  const [direction, setDirection] = useState<AdjustDirection>('decrease');
+  const [mode, setMode] = useState<AdjustMode>('count');
   const [amount, setAmount] = useState('');
   const [reasonType, setReasonType] = useState('');
   const [reason, setReason] = useState('');
@@ -157,7 +170,7 @@ export function AdjustStockModal({ open, onClose, initialProductId }: { open: bo
   useEffect(() => {
     if (!open) return;
     setProductId(initialProductId ?? '');
-    setDirection('decrease');
+    setMode('count');
     setAmount('');
     setReasonType('');
     setReason('');
@@ -167,26 +180,31 @@ export function AdjustStockModal({ open, onClose, initialProductId }: { open: bo
 
   const n = toInt(amount);
   const level = productId ? stockOf(db, productId) : null;
-  const delta = Number.isInteger(n) && n > 0 ? (direction === 'increase' ? n : -n) : 0;
+  const isCount = mode === 'count';
+  const entered = amount !== '' && Number.isInteger(n) && n >= (isCount ? 0 : 1);
+  const delta = !level || !entered ? 0 : isCount ? n - level.onHand : mode === 'increase' ? n : -n;
   const resulting = level ? level.onHand + delta : 0;
-  const violatesReservation = !!level && delta < 0 && resulting < level.reserved;
+  const createsException = !!level && entered && resulting >= 0 && resulting < level.reserved;
+  const belowZero = !!level && resulting < 0;
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const errs: typeof errors = {};
     if (!productId) errs.productId = 'Choose a product.';
-    if (!Number.isInteger(n) || n < 1) errs.qty = 'Enter a whole number of at least 1.';
-    if (!reasonType) errs.reasonType = 'Choose an adjustment type.';
-    if (!reason.trim()) errs.reason = 'Explain why. This is kept in the stock history.';
+    if (!entered) errs.qty = isCount ? 'Enter the number you counted, 0 or more.' : 'Enter a whole number of at least 1.';
+    if (!isCount && !reasonType) errs.reasonType = 'Choose a reason.';
+    if (!isCount && !reason.trim()) errs.reason = 'Explain why. This is kept in the stock history.';
+    if (isCount && entered && level && delta === 0) errs.qty = `That matches the recorded ${qty(level.onHand)} on hand. There's nothing to adjust.`;
     setErrors(errs);
     if (Object.keys(errs).length) return;
     void submit((key) => {
-      // The engine is the source of truth: it rejects adjustments that break reservations even if the UI allowed it.
-      const r = run({ type: 'stock.adjust', productId, direction, qty: n, reasonType, reason }, { key, inlineErrors: true });
+      const r = isCount
+        ? run({ type: 'stock.count', productId, counted: n, note: reason }, { key, inlineErrors: true })
+        : run({ type: 'stock.adjust', productId, direction: mode, qty: n, reasonType, reason }, { key, inlineErrors: true });
       if (r.ok) onClose();
       else {
         resetKey();
-        setErrors({ [r.error.field === 'qty' ? 'form' : r.error.field ?? 'form']: r.error.message });
+        setErrors({ [r.error.field === 'qty' || r.error.field === 'counted' ? 'form' : r.error.field ?? 'form']: r.error.message });
       }
     });
   };
@@ -196,14 +214,14 @@ export function AdjustStockModal({ open, onClose, initialProductId }: { open: bo
       open={open}
       onClose={onClose}
       title="Adjust stock"
-      description="Correct on-hand stock for damage, loss or a recount. Every adjustment needs a reason."
+      description="Record a physical count, or correct on-hand stock for damage, loss or found items. Every adjustment is kept in the stock history."
       footer={
         <>
           <Button onClick={onClose} disabled={pending}>
             Cancel
           </Button>
           <Button variant="primary" type="submit" form="adjust-form" loading={pending}>
-            Confirm adjustment
+            {isCount ? 'Record count' : 'Confirm adjustment'}
           </Button>
         </>
       }
@@ -218,45 +236,61 @@ export function AdjustStockModal({ open, onClose, initialProductId }: { open: bo
           {(id, d) => <ProductSelect id={id} describedBy={d} value={productId} onChange={setProductId} error={errors.productId} />}
         </Field>
         <fieldset>
-          <legend className="mb-1.5 text-[13px] font-medium text-ink">Adjustment type</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {(['decrease', 'increase'] as const).map((d) => (
+          <legend className="mb-1.5 text-[13px] font-medium text-ink">What are you recording?</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {MODES.map((m) => (
               <label
-                key={d}
+                key={m.value}
                 className={cx(
-                  'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-ctl border text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring',
-                  direction === d ? 'border-primary bg-primary-soft text-primary-text' : 'border-line text-muted hover:bg-canvas',
+                  'flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-ctl border px-1 text-center text-[13px] font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-ring',
+                  mode === m.value ? 'border-primary bg-primary-soft text-primary-text' : 'border-line text-muted hover:bg-canvas',
                 )}
               >
-                <input type="radio" name="direction" value={d} checked={direction === d} onChange={() => { setDirection(d); setReasonType(''); }} className="sr-only" />
-                {d === 'decrease' ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                {d === 'decrease' ? 'Remove units' : 'Add units'}
+                <input type="radio" name="mode" value={m.value} checked={mode === m.value} onChange={() => { setMode(m.value); setReasonType(''); setErrors({}); }} className="sr-only" />
+                <m.icon className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden />
+                {m.label}
               </label>
             ))}
           </div>
         </fieldset>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Quantity" error={errors.qty}>
-            {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} invalid={!!errors.qty} placeholder="0" />}
-          </Field>
-          <Field label="Reason" error={errors.reasonType}>
-            {(id, d) => (
-              <Select id={id} aria-describedby={d} value={reasonType} onChange={(e) => setReasonType(e.target.value)} invalid={!!errors.reasonType}>
-                <option value="">Choose…</option>
-                {ADJUSTMENT_REASONS[direction].map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </div>
-        <Field label="Details" error={errors.reason} hint="Required. e.g. “2 units cracked in transit”">
-          {(id, d) => <Textarea id={id} aria-describedby={d} value={reason} onChange={(e) => setReason(e.target.value)} invalid={!!errors.reason} rows={2} />}
-        </Field>
+        {isCount ? (
+          <>
+            <Field label="Counted on the shelf" error={errors.qty} hint={level ? `Recorded on hand: ${qty(level.onHand)}. The difference is saved as a Miscount adjustment.` : 'Count every unit physically in the shop.'}>
+              {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} invalid={!!errors.qty} placeholder="0" />}
+            </Field>
+            <Field label="Note" optional hint="e.g. “Monthly count, back shelf included”">
+              {(id, d) => <Textarea id={id} aria-describedby={d} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />}
+            </Field>
+          </>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Quantity" error={errors.qty}>
+                {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} invalid={!!errors.qty} placeholder="0" />}
+              </Field>
+              <Field label="Reason" error={errors.reasonType}>
+                {(id, d) => (
+                  <Select id={id} aria-describedby={d} value={reasonType} onChange={(e) => setReasonType(e.target.value)} invalid={!!errors.reasonType}>
+                    <option value="">Choose…</option>
+                    {ADJUSTMENT_REASONS[mode].map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </div>
+            <Field label="Details" error={errors.reason} hint="Required. e.g. “2 units cracked in transit”">
+              {(id, d) => <Textarea id={id} aria-describedby={d} value={reason} onChange={(e) => setReason(e.target.value)} invalid={!!errors.reason} rows={2} />}
+            </Field>
+          </>
+        )}
 
         {level && (
-          <div className={cx('rounded-ctl border p-3.5', violatesReservation ? 'border-danger/40 bg-danger-soft' : 'border-line bg-canvas')}>
-            <p className="text-[13px] font-medium text-muted">Review the result</p>
+          <div className={cx('rounded-ctl border p-3.5', belowZero || createsException ? 'border-danger/40 bg-danger-soft' : 'border-line bg-canvas')}>
+            <p className="flex items-center justify-between text-[13px] font-medium text-muted">
+              Review the result
+              {entered && <span className="text-ink">Difference: <QtyChange n={delta} /></span>}
+            </p>
             <dl className="mt-2 grid grid-cols-3 gap-2 text-[13px]">
               <div>
                 <dt className="text-muted">On hand</dt>
@@ -275,9 +309,10 @@ export function AdjustStockModal({ open, onClose, initialProductId }: { open: bo
                 </dd>
               </div>
             </dl>
-            {violatesReservation && (
+            {belowZero && <p className="mt-2 text-[13px] font-medium text-danger-text">Only {qty(level.onHand)} on hand. You can't remove more than that.</p>}
+            {createsException && (
               <p className="mt-2 text-[13px] font-medium text-danger-text">
-                {qty(level.reserved)} units are reserved for confirmed orders. You can remove at most {qty(Math.max(level.onHand - level.reserved, 0))}.
+                This leaves {qty(resulting)} on hand but {qty(level.reserved)} are reserved for confirmed orders. It will still be recorded, and it will raise an inventory exception: new orders for this product are blocked until you contact the affected customers and cancel, replace or restock.
               </p>
             )}
           </div>

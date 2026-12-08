@@ -5,11 +5,12 @@ import { Badge, Input, Select } from './primitives';
 import { cx } from './cx';
 
 export function StockBadge({ status, level }: { status: StockStatus; level?: StockLevel }) {
+  if (status === 'exception') return <Badge tone="danger">Inventory exception</Badge>;
   if (status === 'out') {
     const heldByOrders = level && level.onHand > 0;
     return <Badge tone="danger">{heldByOrders ? 'All reserved' : 'Out of stock'}</Badge>;
   }
-  if (status === 'low') return <Badge tone="warning">Low stock</Badge>;
+  if (status === 'low') return <Badge tone="warning">Low stock (available)</Badge>;
   return <Badge tone="success">In stock</Badge>;
 }
 
@@ -76,4 +77,4 @@ export function ProductThumb({ name, archived }: { name: string; archived?: bool
   );
 }
 
-export const MOVEMENT_LABEL = { opening: 'Opening stock', receipt: 'Stock received', adjustment: 'Adjustment', fulfilment: 'Order fulfilment' } as const;
+export const MOVEMENT_LABEL = { opening: 'Opening stock', receipt: 'Stock received', adjustment: 'Adjustment', fulfilment: 'Order fulfilment', reversal: 'Fulfilment reversal' } as const;

@@ -138,7 +138,7 @@ export function ProductFormDrawer({ open, productId, onClose, onSaved }: Props) 
           </Field>
         </div>
         {!isEdit && (
-          <Field label="Opening stock" error={errors.openingStock} hint="How many units you have in the store right now. Recorded as an opening-stock movement.">
+          <Field label="Opening stock" error={errors.openingStock} hint="Units in the store right now. Enter 0 if stock hasn't arrived yet. Recorded once as the opening-stock movement; fix mistakes later with an adjustment.">
             {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" value={form.openingStock} onChange={(e) => set('openingStock')(e.target.value.replace(/[^\d]/g, ''))} invalid={!!errors.openingStock} />}
           </Field>
         )}

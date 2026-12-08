@@ -1,3 +1,5 @@
+/** All displayed dates use the business time zone (see BUSINESS_TIME_ZONE in selectors). */
+const TZ = 'Africa/Lagos';
 const ngn = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 });
 const num = new Intl.NumberFormat('en-NG');
 
@@ -16,10 +18,10 @@ export const signed = (n: number) => (n > 0 ? `+${qty(n)}` : n < 0 ? `−${qty(M
 
 export function dateTime(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: TZ });
 }
 export function dateOnly(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
 }
 export function relative(iso: string, now = Date.now()): string {
   const diff = (now - new Date(iso).getTime()) / 1000;
@@ -29,7 +31,8 @@ export function relative(iso: string, now = Date.now()): string {
   if (diff < 86400 * 7) return `${Math.floor(diff / 86400)} d ago`;
   return dateOnly(iso);
 }
-export const todayISODate = () => new Date().toISOString().slice(0, 10);
+/** Today's date (yyyy-mm-dd) in business time. */
+export const todayISODate = () => new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
 
 export function initials(name: string): string {
   return name

@@ -113,8 +113,11 @@ function BusinessSection({ readOnly }: { readOnly: boolean }) {
           <Field label="Address" optional>
             {(id) => <Input id={id} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />}
           </Field>
-          <Field label="Currency" hint="One currency per business. Multi-currency isn't supported." className="sm:col-span-2">
+          <Field label="Currency" hint="One currency per business. Multi-currency isn't supported.">
             {(id, d) => <Input id={id} aria-describedby={d} value="Nigerian Naira (₦ NGN)" disabled />}
+          </Field>
+          <Field label="Time zone" hint="Used for dates, times and report periods.">
+            {(id, d) => <Input id={id} aria-describedby={d} value="West Africa Time (WAT, UTC+1), Lagos" disabled />}
           </Field>
         </fieldset>
       </SectionCard>

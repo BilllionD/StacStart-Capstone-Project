@@ -1,19 +1,21 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { BarChart3, CheckCircle2, Info, ShieldAlert } from 'lucide-react';
-import { eventAt, inRange, inventoryTotals, orderStats, orderTotal, productRows, reconcile, resolveRange, RANGE_LABELS, type DateRange } from '@/domain/selectors';
+import { eventAt, inRange, inventoryTotals, orderStats, orderTotal, productRows, reconcile, resolveRange, BUSINESS_TIME_ZONE_LABEL, RANGE_LABELS, type DateRange } from '@/domain/selectors';
 import { money, moneyCompact, qty } from '@/domain/format';
 import { useApp } from '@/state/store';
 import { useActions } from '@/features/actions/ActionsProvider';
 import { Card, CardHeader, EmptyState, Stat, Tabs } from '@/ui/primitives';
 import { DateRangeFilter, StockBadge } from '@/ui/domain';
 import { Page, PageHeader } from '@/ui/page';
+import { AuditLog } from './AuditLog';
 
 export function ReportsPage() {
-  const { db } = useApp();
+  const { db, user } = useApp();
   const actions = useActions();
   const [range, setRange] = useState<DateRange>({ preset: '30d' });
-  const [tab, setTab] = useState<'orders' | 'inventory'>('orders');
+  const [tab, setTab] = useState<'orders' | 'inventory' | 'audit'>('orders');
+  const isOwner = user?.role === 'owner';
   const r = useMemo(() => resolveRange(range), [range]);
   const check = useMemo(() => reconcile(db), [db]);
 
@@ -22,7 +24,11 @@ export function ReportsPage() {
 
   return (
     <Page>
-      <PageHeader title="Reports" description="Figures are calculated directly from your orders and stock movements." actions={<DateRangeFilter value={range} onChange={setRange} />} />
+      <PageHeader
+        title="Reports"
+        description={`Figures are calculated directly from your orders and stock movements. Dates use ${BUSINESS_TIME_ZONE_LABEL}.`}
+        actions={tab === 'audit' ? undefined : <DateRangeFilter value={range} onChange={setRange} />}
+      />
 
       <details className="mb-5 rounded-card border border-line bg-white p-4 text-[13px] open:pb-4">
         <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-ink">
@@ -33,20 +39,22 @@ export function ReportsPage() {
           <Def t="Fulfilled order value">Sum of agreed line prices for orders fulfilled in the period. It is not profit, and not cash collected.</Def>
           <Def t="Ordered quantity">Units on non-cancelled orders created in the period.</Def>
           <Def t="Fulfilled quantity">Units deducted from stock by orders fulfilled in the period.</Def>
-          <Def t="Low stock">Available is above 0 and at or below the product's threshold.</Def>
+          <Def t="Low stock (available)">Available is above 0 and at or below the product's threshold.</Def>
           <Def t="Out of stock">Available is 0. Units may still be on hand but fully reserved.</Def>
+          <Def t="Inventory exception">A physical count left fewer units on hand than are reserved. New reservations are blocked until it's resolved. Shown separately from low stock.</Def>
+          <Def t="Date boundaries">Periods run from 00:00 to 23:59 in {BUSINESS_TIME_ZONE_LABEL}. Fulfilled figures use the fulfilment date; drafts and cancelled orders are excluded.</Def>
         </dl>
       </details>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs label="Report type" value={tab} onChange={setTab} items={[{ value: 'orders', label: 'Order report' }, { value: 'inventory', label: 'Inventory report' }]} className="flex-1" />
+        <Tabs label="Report type" value={tab} onChange={setTab} items={[{ value: 'orders', label: 'Order report' }, { value: 'inventory', label: 'Inventory report' }, ...(isOwner ? [{ value: 'audit' as const, label: 'Audit log' }] : [])]} className="flex-1" />
         <span className={check.ok ? 'inline-flex items-center gap-1.5 text-xs font-medium text-success-text' : 'inline-flex items-center gap-1.5 text-xs font-medium text-danger-text'} title={check.problems.join('\n')}>
           {check.ok ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : <ShieldAlert className="h-4 w-4" aria-hidden />}
           {check.ok ? 'Ledger reconciles: every balance matches its movements' : `${check.problems.length} reconciliation issues`}
         </span>
       </div>
 
-      {tab === 'orders' ? <OrderReport range={r} label={label} /> : <InventoryReport range={r} label={label} />}
+      {tab === 'orders' ? <OrderReport range={r} label={label} /> : tab === 'audit' && isOwner ? <AuditLog /> : <InventoryReport range={r} label={label} />}
     </Page>
   );
 }
@@ -218,7 +226,7 @@ function InventoryReport({ range, label }: { range: { start: number; end: number
       if (mv.type === 'adjustment') {
         if (mv.qty > 0) cur.adjIn += mv.qty;
         else cur.adjOut += -mv.qty;
-      } else if (mv.type === 'fulfilment') cur.fulfilment += -mv.qty;
+      } else if (mv.type === 'fulfilment' || mv.type === 'reversal') cur.fulfilment += -mv.qty; // reversals net off mistaken fulfilments
       else cur[mv.type] += mv.qty;
       m.set(mv.productId, cur);
     }
@@ -231,7 +239,7 @@ function InventoryReport({ range, label }: { range: { start: number; end: number
         <Stat label="On hand" value={qty(t.onHand)} sub="units now" tone="neutral" />
         <Stat label="Reserved" value={qty(t.reserved)} sub="units now" />
         <Stat label="Available" value={qty(t.available)} sub="units now" tone="success" />
-        <Stat label="Low stock" value={t.low.length} sub="products" tone="warning" />
+        <Stat label="Low stock (available)" value={t.low.length} sub={t.exceptions.length ? `products · ${t.exceptions.length} exception${t.exceptions.length === 1 ? '' : 's'}` : 'products'} tone="warning" />
         <Stat label="Out of stock" value={t.out.length} sub="products" tone="danger" />
       </div>
 

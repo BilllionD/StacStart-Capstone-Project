@@ -23,7 +23,9 @@ export function stockOf(db: DB, productId: string): StockLevel {
   return { onHand, reserved, available: onHand - reserved };
 }
 
+/** "Low stock (available)" uses available stock. An exception (reserved > on hand) is shown separately. */
 export function stockStatus(level: StockLevel, threshold: number): StockStatus {
+  if (level.available < 0) return 'exception';
   if (level.available <= 0) return 'out';
   if (level.available <= threshold) return 'low';
   return 'ok';
@@ -42,6 +44,34 @@ export function productRows(db: DB, includeArchived = false): ProductRow[] {
     });
 }
 
+export interface InventoryException {
+  product: Product;
+  onHand: number;
+  reserved: number;
+  /** Confirmed orders holding reservations for this product, oldest first. */
+  orders: Order[];
+}
+
+/** Products whose reservations exceed the recorded physical on-hand (PRD §6.3). */
+export function inventoryExceptions(db: DB): InventoryException[] {
+  const out: InventoryException[] = [];
+  for (const p of db.products) {
+    const s = stockOf(db, p.id);
+    if (s.available >= 0) continue;
+    const orders = db.orders
+      .filter((o) => o.status === 'confirmed' && o.lines.some((l) => l.productId === p.id))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    out.push({ product: p, onHand: s.onHand, reserved: s.reserved, orders });
+  }
+  return out;
+}
+
+/** Exceptions that affect a given order (empty when none). */
+export function orderExceptions(db: DB, order: Order): InventoryException[] {
+  if (order.status !== 'confirmed') return [];
+  return inventoryExceptions(db).filter((e) => e.orders.some((o) => o.id === order.id));
+}
+
 export function orderTotal(o: Pick<Order, 'lines'>): number {
   return o.lines.reduce((sum, l) => sum + l.qty * l.unitPrice, 0);
 }
@@ -50,8 +80,14 @@ export function orderUnits(o: Pick<Order, 'lines'>): number {
   return o.lines.reduce((sum, l) => sum + l.qty, 0);
 }
 
+/** Time of the latest event of this type (an order can be fulfilled again after a correction). */
 export function eventAt(o: Order, type: OrderStatus | 'created'): string | undefined {
-  return o.timeline.find((e) => e.type === type)?.at;
+  for (let i = o.timeline.length - 1; i >= 0; i--) if (o.timeline[i]!.type === type) return o.timeline[i]!.at;
+  return undefined;
+}
+
+export function customerLabel(o: Pick<Order, 'customer'>): string {
+  return o.customer.trim() || 'No customer reference';
 }
 
 export function userName(db: DB, id: string): string {
@@ -81,12 +117,29 @@ export const RANGE_LABELS: Record<RangePreset, string> = {
   custom: 'Custom range',
 };
 
-export function resolveRange(r: DateRange, now = new Date()): { start: number; end: number } {
-  const endOfToday = new Date(now);
-  endOfToday.setHours(23, 59, 59, 999);
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
+/**
+ * Business time zone. The MVP serves Nigerian retailers, so dates are bucketed in
+ * West Africa Time (Africa/Lagos, UTC+1, no daylight saving) regardless of the device's zone.
+ */
+export const BUSINESS_TIME_ZONE = 'Africa/Lagos';
+export const BUSINESS_TIME_ZONE_LABEL = 'West Africa Time (WAT, UTC+1)';
+const TZ_OFFSET_MS = 60 * 60 * 1000;
+
+/** Midnight (as a UTC timestamp) that starts the business day containing `t`. */
+function businessDayStart(t: number): number {
   const day = 86_400_000;
+  return Math.floor((t + TZ_OFFSET_MS) / day) * day - TZ_OFFSET_MS;
+}
+
+/** yyyy-mm-dd at the start of that day in business time. */
+function businessDate(ymd: string): number {
+  return new Date(ymd + 'T00:00:00Z').getTime() - TZ_OFFSET_MS;
+}
+
+export function resolveRange(r: DateRange, now = new Date()): { start: number; end: number } {
+  const day = 86_400_000;
+  const startOfToday = new Date(businessDayStart(now.getTime()));
+  const endOfToday = new Date(startOfToday.getTime() + day - 1);
   switch (r.preset) {
     case 'today':
       return { start: startOfToday.getTime(), end: endOfToday.getTime() };
@@ -99,8 +152,8 @@ export function resolveRange(r: DateRange, now = new Date()): { start: number; e
     case 'all':
       return { start: 0, end: Number.MAX_SAFE_INTEGER };
     case 'custom': {
-      const s = r.from ? new Date(r.from + 'T00:00:00').getTime() : 0;
-      const e = r.to ? new Date(r.to + 'T23:59:59.999').getTime() : Number.MAX_SAFE_INTEGER;
+      const s = r.from ? businessDate(r.from) : 0;
+      const e = r.to ? businessDate(r.to) + day - 1 : Number.MAX_SAFE_INTEGER;
       return { start: s, end: e };
     }
   }
@@ -121,6 +174,7 @@ export interface InventoryTotals {
   available: number;
   low: ProductRow[];
   out: ProductRow[];
+  exceptions: ProductRow[];
 }
 
 export function inventoryTotals(db: DB): InventoryTotals {
@@ -132,6 +186,7 @@ export function inventoryTotals(db: DB): InventoryTotals {
     available: rows.reduce((s, r) => s + r.available, 0),
     low: rows.filter((r) => r.status === 'low'),
     out: rows.filter((r) => r.status === 'out'),
+    exceptions: rows.filter((r) => r.status === 'exception'),
   };
 }
 
@@ -177,11 +232,13 @@ export type ActivityKind =
   | 'receipt'
   | 'adjustment'
   | 'fulfilment'
+  | 'reversal'
   | 'order.created'
   | 'order.confirmed'
   | 'order.fulfilled'
   | 'order.cancelled'
-  | 'order.edited';
+  | 'order.edited'
+  | 'order.corrected';
 
 export interface Activity {
   id: string;
@@ -200,6 +257,7 @@ const MOVEMENT_TITLES: Record<Movement['type'], string> = {
   receipt: 'Stock received',
   adjustment: 'Stock adjusted',
   fulfilment: 'Stock out for order',
+  reversal: 'Fulfilment reversed',
 };
 
 export function activityFeed(db: DB): Activity[] {
@@ -228,7 +286,7 @@ export function activityFeed(db: DB): Activity[] {
         at: e.at,
         userId: e.userId,
         title: `Order ${e.type}`,
-        subtitle: `${o.ref} · ${o.customer} · ${units} unit${units === 1 ? '' : 's'}`,
+        subtitle: [o.ref, o.customer.trim(), `${units} unit${units === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
         qty: e.type === 'fulfilled' ? -units : undefined,
         orderId: o.id,
       });
@@ -237,7 +295,11 @@ export function activityFeed(db: DB): Activity[] {
   return items.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** Reconciliation check: ledger running balances must chain, and on-hand must cover reservations. */
+/**
+ * Reconciliation check: ledger running balances must chain, on-hand never negative, and each order's
+ * net stock movements must match its state. Reservations exceeding on-hand are inventory
+ * exceptions, surfaced separately, not reconciliation errors.
+ */
 export function reconcile(db: DB): { ok: boolean; problems: string[] } {
   const problems: string[] = [];
   const balances = new Map<string, number>();
@@ -251,15 +313,17 @@ export function reconcile(db: DB): { ok: boolean; problems: string[] } {
   for (const p of db.products) {
     const s = stockOf(db, p.id);
     if (s.onHand < 0) problems.push(`${p.name}: negative on-hand`);
-    if (s.available < 0) problems.push(`${p.name}: reserved exceeds on-hand`);
+    const openings = db.movements.filter((m) => m.productId === p.id && m.type === 'opening').length;
+    if (openings > 1) problems.push(`${p.name}: more than one opening movement`);
   }
   for (const o of db.orders) {
     if (o.status === 'fulfilled') {
       const ms = db.movements.filter((m) => m.orderId === o.id);
       const moved = -ms.reduce((s, m) => s + m.qty, 0);
       if (moved !== orderUnits(o)) problems.push(`${o.ref}: fulfilment movements (${moved}) ≠ order units (${orderUnits(o)})`);
-    } else if (db.movements.some((m) => m.orderId === o.id)) {
-      problems.push(`${o.ref}: has stock movements but is ${o.status}`);
+    } else {
+      const net = db.movements.filter((m) => m.orderId === o.id).reduce((s, m) => s + m.qty, 0);
+      if (net !== 0) problems.push(`${o.ref}: net stock movements (${net}) but is ${o.status}`);
     }
   }
   return { ok: problems.length === 0, problems };

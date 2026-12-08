@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Archive, ArrowDownToLine, ArrowLeft, ArchiveRestore, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
-import { stockStatus, stockOf, userName } from '@/domain/selectors';
+import { customerLabel, stockStatus, stockOf, userName } from '@/domain/selectors';
 import { dateOnly, dateTime, money, qty } from '@/domain/format';
 import { useApp } from '@/state/store';
 import { useSubmit } from '@/state/useSubmit';
@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/ui/overlays';
 import { Alert, Badge, Button, Card, CardHeader, EmptyState, Pagination, Tabs, usePaged } from '@/ui/primitives';
 import { MOVEMENT_LABEL, OrderBadge, ProductThumb, QtyChange, StockBadge, StockTriplet } from '@/ui/domain';
 import { Page } from '@/ui/page';
+import { ExceptionAlerts } from '@/features/inventory/ExceptionAlerts';
 
 export function ProductDetailPage() {
   const { id } = useParams();
@@ -93,13 +94,15 @@ export function ProductDetailPage() {
         </Alert>
       )}
 
+      <ExceptionAlerts productId={p.id} className="mb-5" />
+
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title="Inventory" description="Available = on hand − reserved" />
           <div className="p-4 sm:p-5">
             <StockTriplet level={level} />
             <p className="mt-3 text-[13px] text-muted">
-              Low-stock alert when available is at or below <span className="font-medium text-ink">{p.threshold}</span>.
+              Low stock (available) when available is at or below <span className="font-medium text-ink">{p.threshold}</span>.
               {level.reserved > 0 && ` ${level.reserved} units are held for confirmed orders until they're fulfilled or cancelled.`}
             </p>
           </div>
@@ -191,7 +194,7 @@ export function ProductDetailPage() {
                   <Link to={`/orders/${o.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60 sm:px-5">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-ink">
-                        {o.ref} · {o.customer}
+                        {o.ref} · {customerLabel(o)}
                       </p>
                       <p className="text-xs text-muted">{dateOnly(o.createdAt)}</p>
                     </div>

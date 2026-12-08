@@ -57,12 +57,32 @@ function freshState(): Persisted {
   };
 }
 
+/**
+ * Schema 1 → 2: adds the audit log, the business time zone and each order line's displayed list price.
+ * Existing data is kept; nothing historical is rewritten.
+ */
+function migrate(db: DB | (Omit<DB, 'schema'> & { schema: 1 })): DB {
+  if (db.schema === 2) return db;
+  return {
+    ...db,
+    schema: 2,
+    business: { timeZone: 'Africa/Lagos', ...db.business },
+    audit: [],
+    orders: db.orders.map((o) => ({ ...o, lines: o.lines.map((l) => ({ ...l, listPrice: l.listPrice ?? l.unitPrice })) })),
+  };
+}
+
 function load(): Persisted {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Persisted;
-      if (parsed.workspaces?.[DEMO_WS]?.schema === 1) return parsed;
+      const schema = (parsed.workspaces?.[DEMO_WS] as { schema?: number } | undefined)?.schema;
+      if (schema === 1 || schema === 2) {
+        const workspaces: Record<string, DB> = {};
+        for (const [id, db] of Object.entries(parsed.workspaces)) workspaces[id] = migrate(db as never);
+        return { ...parsed, workspaces };
+      }
     }
   } catch {
     /* storage unavailable or corrupt — fall back to fresh demo */
@@ -150,8 +170,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (r.ok) {
         if (r.db !== db) commit({ ...cur, workspaces: { ...cur.workspaces, [s.wsId]: r.db } });
         if (!opts?.silent) toast({ kind: r.duplicate ? 'info' : 'success', title: r.duplicate ? 'Duplicate submission ignored' : r.message, description: r.duplicate ? r.message : undefined });
-      } else if (!opts?.silent && !opts?.inlineErrors) {
-        toast({ kind: 'error', title: r.error.message, details: r.error.details });
+      } else {
+        // A failure can still be recorded (denied actions go to the audit log) without changing business data.
+        if (r.db && r.db !== db) commit({ ...cur, workspaces: { ...cur.workspaces, [s.wsId]: r.db } });
+        if (!opts?.silent && !opts?.inlineErrors) toast({ kind: 'error', title: r.error.message, details: r.error.details });
       }
       return r as never;
     },

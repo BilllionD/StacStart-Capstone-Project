@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, ReceiptText } from 'lucide-react';
-import { inRange, orderTotal, resolveRange, userName, type DateRange } from '@/domain/selectors';
+import { customerLabel, inRange, orderTotal, resolveRange, userName, type DateRange } from '@/domain/selectors';
 import { dateOnly, money } from '@/domain/format';
 import type { OrderStatus } from '@/domain/types';
 import { useApp } from '@/state/store';
@@ -95,7 +95,7 @@ export function OrdersPage() {
                           {o.ref}
                         </Link>
                       </td>
-                      <td className="px-3 text-ink">{o.customer}</td>
+                      <td className={o.customer.trim() ? "px-3 text-ink" : "px-3 text-muted"}>{customerLabel(o)}</td>
                       <td className="px-3 text-muted">{dateOnly(o.createdAt)}</td>
                       <td className="px-3 text-right tabular-nums text-muted">{o.lines.length}</td>
                       <td className="px-3 text-right font-medium tabular-nums text-ink">{money(orderTotal(o))}</td>
@@ -114,7 +114,7 @@ export function OrdersPage() {
                   <Link to={`/orders/${o.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-ink">
-                        {o.ref} · {o.customer}
+                        {o.ref} · {customerLabel(o)}
                       </p>
                       <p className="text-xs text-muted">
                         {dateOnly(o.createdAt)} · {o.lines.length} product{o.lines.length === 1 ? '' : 's'}

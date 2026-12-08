@@ -286,7 +286,7 @@ function GlobalSearch() {
     const orders = db.orders
       .filter((o) => o.ref.toLowerCase().includes(s) || o.customer.toLowerCase().includes(s))
       .slice(0, 4)
-      .map((o) => ({ key: o.id, label: `${o.ref} · ${o.customer}`, meta: o.status, to: `/orders/${o.id}` }));
+      .map((o) => ({ key: o.id, label: o.customer.trim() ? `${o.ref} · ${o.customer}` : o.ref, meta: o.status, to: `/orders/${o.id}` }));
     return [...products, ...orders];
   }, [q, db]);
 

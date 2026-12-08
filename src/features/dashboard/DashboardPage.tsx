@@ -17,8 +17,11 @@ import {
   ReceiptText,
   SlidersHorizontal,
   Truck,
+  Lock,
+  Undo2,
 } from 'lucide-react';
-import { activityFeed, inRange, inventoryTotals, orderStats, resolveRange, userName, RANGE_LABELS, type ActivityKind, type DateRange } from '@/domain/selectors';
+import { activityFeed, inRange, inventoryTotals, orderStats, resolveRange, userName, BUSINESS_TIME_ZONE, BUSINESS_TIME_ZONE_LABEL, RANGE_LABELS, type ActivityKind, type DateRange } from '@/domain/selectors';
+import { ExceptionAlerts } from '@/features/inventory/ExceptionAlerts';
 import { greeting, money, moneyCompact, qty, relative } from '@/domain/format';
 import type { OrderStatus } from '@/domain/types';
 import { useApp } from '@/state/store';
@@ -33,6 +36,8 @@ const ACTIVITY_ICON: Record<ActivityKind, { icon: typeof Package; cls: string }>
   receipt: { icon: ArrowDownToLine, cls: 'bg-success-soft text-success-text' },
   adjustment: { icon: SlidersHorizontal, cls: 'bg-warning-soft text-warning-text' },
   fulfilment: { icon: Truck, cls: 'bg-success-soft text-success-text' },
+  reversal: { icon: Undo2, cls: 'bg-warning-soft text-warning-text' },
+  'order.corrected': { icon: Undo2, cls: 'bg-warning-soft text-warning-text' },
   'order.created': { icon: FilePen, cls: 'bg-fill text-muted' },
   'order.edited': { icon: FilePen, cls: 'bg-fill text-muted' },
   'order.confirmed': { icon: ClipboardCheck, cls: 'bg-info-soft text-info-text' },
@@ -63,7 +68,7 @@ export function DashboardPage() {
   // Sales value is report data: only shown to people who can view Reports.
   const canSeeSales = actions.allowed('reports.view');
   const feed = useMemo(() => activityFeed(db).filter((a) => inRange(a.at, r) && (canSeeAll || a.userId === user.id)).slice(0, 8), [db, r, canSeeAll, user.id]);
-  const attention = [...inv.out, ...inv.low].slice(0, 5);
+  const attention = [...inv.exceptions, ...inv.out, ...inv.low].slice(0, 5);
   const periodLabel = range.preset === 'custom' ? 'selected period' : RANGE_LABELS[range.preset].toLowerCase();
   const empty = db.products.length === 0;
 
@@ -71,13 +76,16 @@ export function DashboardPage() {
     <Page>
       <div className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-text">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-text">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: BUSINESS_TIME_ZONE })}</p>
           <h1 className="text-h1 text-ink">
             {greeting()}, {user.name.split(' ')[0]}
           </h1>
           <p className="mt-1 text-sm text-muted">Here's what needs your attention at {db.business.name}.</p>
         </div>
-        <DateRangeFilter value={range} onChange={setRange} />
+        <div className="flex flex-col gap-1 sm:items-end">
+          <DateRangeFilter value={range} onChange={setRange} />
+          <p className="text-xs text-muted">Dates use {BUSINESS_TIME_ZONE_LABEL}</p>
+        </div>
       </div>
 
       {/* Quick actions */}
@@ -114,20 +122,29 @@ export function DashboardPage() {
       ) : (
         <>
           {/* Summary: snapshot vs period clearly separated */}
+          <ExceptionAlerts className="mb-5" />
+
           <section aria-labelledby="now-h" className="mb-5">
             <h2 id="now-h" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
               Right now
             </h2>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
               {loading ? (
-                Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[118px] rounded-card" />)
+                Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[118px] rounded-card" />)
               ) : (
                 <>
-                  <Stat label="Products" value={qty(inv.products)} sub="Active in catalogue" icon={<Package className="h-4 w-4" />} />
+                  <Stat label="Active products" value={qty(inv.products)} sub="Not archived" icon={<Package className="h-4 w-4" />} />
                   <Stat label="On-hand units" value={qty(inv.onHand)} sub="Physically in store" icon={<Boxes className="h-4 w-4" />} tone="neutral" />
-                  <Stat label="Available units" value={qty(inv.available)} sub={`${qty(inv.reserved)} reserved for orders`} icon={<CheckCircle2 className="h-4 w-4" />} tone="success" />
-                  <Stat label="Open orders" value={qty(os.openNow.draft + os.openNow.confirmed)} sub={`${os.openNow.confirmed} to fulfil · ${os.openNow.draft} draft`} icon={<ReceiptText className="h-4 w-4" />} />
-                  <Stat label="Needs attention" value={qty(inv.low.length + inv.out.length)} sub={`${inv.low.length} low · ${inv.out.length} out of stock`} icon={<AlertTriangle className="h-4 w-4" />} tone={inv.out.length ? 'danger' : 'warning'} />
+                  <Stat label="Reserved units" value={qty(inv.reserved)} sub="Held for confirmed orders" icon={<Lock className="h-4 w-4" />} />
+                  <Stat label="Available units" value={qty(inv.available)} sub="On hand − reserved" icon={<CheckCircle2 className="h-4 w-4" />} tone="success" />
+                  <Stat label="Confirmed orders" value={qty(os.openNow.confirmed)} sub={`Awaiting fulfilment · ${os.openNow.draft} draft${os.openNow.draft === 1 ? '' : 's'}`} icon={<ReceiptText className="h-4 w-4" />} />
+                  <Stat
+                    label="Low stock (available)"
+                    value={qty(inv.low.length + inv.out.length)}
+                    sub={inv.exceptions.length ? `${inv.out.length} out · ${inv.exceptions.length} exception${inv.exceptions.length === 1 ? '' : 's'}` : `${inv.out.length} out of stock`}
+                    icon={<AlertTriangle className="h-4 w-4" />}
+                    tone={inv.out.length || inv.exceptions.length ? 'danger' : 'warning'}
+                  />
                 </>
               )}
             </div>
@@ -213,7 +230,7 @@ export function DashboardPage() {
                           </div>
                           <div className="hidden w-40 sm:block" aria-hidden>
                             <div className="h-1.5 rounded-full bg-line">
-                              <div className={cx('h-1.5 rounded-full', p.status === 'out' ? 'bg-danger' : 'bg-warning')} style={{ width: `${pct}%` }} />
+                              <div className={cx('h-1.5 rounded-full', p.status === 'out' || p.status === 'exception' ? 'bg-danger' : 'bg-warning')} style={{ width: `${pct}%` }} />
                             </div>
                           </div>
                           <div className="w-[118px] text-right">
